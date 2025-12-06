@@ -10,23 +10,36 @@ use PDOException;
 class Database
 {
     private static ?PDO $connection = null;
+    private static array $config = [];
 
-    public static function getConnection(array $config): PDO
+    public static function init(array $config): void
+    {
+        self::$config = $config;
+    }
+
+    public static function getConnection(?array $config = null): PDO
     {
         if (self::$connection !== null) {
             return self::$connection;
         }
 
+        $dbConfig = $config ?? self::$config;
+        if (empty($dbConfig)) {
+            http_response_code(500);
+            echo 'Database config not set.';
+            exit;
+        }
+
         $dsn = sprintf(
             'mysql:host=%s;port=%d;dbname=%s;charset=%s',
-            $config['host'],
-            $config['port'],
-            $config['dbname'],
-            $config['charset'] ?? 'utf8mb4'
+            $dbConfig['host'],
+            $dbConfig['port'],
+            $dbConfig['dbname'],
+            $dbConfig['charset'] ?? 'utf8mb4'
         );
 
         try {
-            self::$connection = new PDO($dsn, $config['user'], $config['password'], [
+            self::$connection = new PDO($dsn, $dbConfig['user'], $dbConfig['password'], [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             ]);
@@ -40,4 +53,3 @@ class Database
         return self::$connection;
     }
 }
-

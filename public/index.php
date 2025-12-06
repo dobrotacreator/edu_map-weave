@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Router;
+use App\Core\Database;
+use App\Core\Session;
 
 spl_autoload_register(static function (string $class): void {
     $prefix = 'App\\';
@@ -23,8 +25,11 @@ spl_autoload_register(static function (string $class): void {
 
 $config = require __DIR__ . '/../config/config.php';
 
+$dbConfig = $config['db'] ?? [];
+Database::init($dbConfig);
+Session::start();
+
 $route = $_GET['r'] ?? 'map/index';
 
 $router = new Router();
 $router->dispatch($route);
-
