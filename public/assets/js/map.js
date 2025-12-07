@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
     map.on('dblclick', (e) => applySelection(e.latlng.lat, e.latlng.lng));
 
     const filtersForm = document.getElementById('map-filter-form');
+    const filterReset = document.getElementById('map-filter-reset');
 
     function fetchMarkers(params = {}) {
         let query = new URLSearchParams({ r: 'map/markers' });
@@ -103,6 +104,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 date_to: formData.get('date_to'),
             });
         });
+
+        if (filterReset) {
+            filterReset.addEventListener('click', () => {
+                filtersForm.reset();
+                fetchMarkers();
+            });
+        }
     }
 });
 
