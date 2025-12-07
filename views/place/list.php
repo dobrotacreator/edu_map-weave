@@ -34,7 +34,11 @@ $template = 'place/list';
             <?php foreach ($places as $place): ?>
                 <tr>
                     <td><?= htmlspecialchars((string)$place->id, ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars($place->title, ENT_QUOTES, 'UTF-8') ?></td>
+                    <td>
+                        <a href="/?r=place/show&id=<?= (int)$place->id ?>">
+                            <?= htmlspecialchars($place->title, ENT_QUOTES, 'UTF-8') ?>
+                        </a>
+                    </td>
                     <td><?= htmlspecialchars($place->description ?? '', ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($place->lat . ', ' . $place->lng, ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($place->authorEmail ?? '—', ENT_QUOTES, 'UTF-8') ?></td>

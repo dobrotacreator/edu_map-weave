@@ -24,9 +24,10 @@ class PlaceRepository
     {
         if ($onlyUserId !== null) {
             $stmt = $this->db->prepare(
-                'SELECT p.*, u.email AS author_email 
+                'SELECT p.*, u.email AS author_email, pm.file_path AS photo_path 
                  FROM places p 
                  LEFT JOIN users u ON u.id = p.created_by 
+                 LEFT JOIN place_media pm ON pm.place_id = p.id
                  WHERE p.created_by = :uid 
                  ORDER BY p.id DESC'
             );
@@ -34,9 +35,10 @@ class PlaceRepository
             $rows = $stmt->fetchAll();
         } else {
             $stmt = $this->db->query(
-                'SELECT p.*, u.email AS author_email 
+                'SELECT p.*, u.email AS author_email, pm.file_path AS photo_path
                  FROM places p 
                  LEFT JOIN users u ON u.id = p.created_by 
+                 LEFT JOIN place_media pm ON pm.place_id = p.id
                  ORDER BY p.id DESC'
             );
             $rows = $stmt->fetchAll();
@@ -64,9 +66,10 @@ class PlaceRepository
     public function findById(int $id): ?Place
     {
         $stmt = $this->db->prepare(
-            'SELECT p.*, u.email AS author_email 
+            'SELECT p.*, u.email AS author_email, pm.file_path AS photo_path
              FROM places p 
              LEFT JOIN users u ON u.id = p.created_by 
+             LEFT JOIN place_media pm ON pm.place_id = p.id
              WHERE p.id = :id 
              LIMIT 1'
         );
@@ -100,6 +103,20 @@ class PlaceRepository
         $stmt->execute(['id' => $id]);
     }
 
+    public function upsertPhoto(int $placeId, string $filePath, string $type): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO place_media (place_id, file_path, type) 
+             VALUES (:place_id, :file_path, :type)
+             ON DUPLICATE KEY UPDATE file_path = VALUES(file_path), type = VALUES(type)'
+        );
+        $stmt->execute([
+            'place_id' => $placeId,
+            'file_path' => $filePath,
+            'type' => $type,
+        ]);
+    }
+
     private function hydrate(array $row): Place
     {
         return new Place(
@@ -110,6 +127,7 @@ class PlaceRepository
             (float)$row['lng'],
             isset($row['created_by']) ? (int)$row['created_by'] : null,
             $row['author_email'] ?? null,
+            $row['photo_path'] ?? null,
             $row['created_at'],
             $row['updated_at']
         );

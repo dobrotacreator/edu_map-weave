@@ -46,7 +46,7 @@ class PlaceController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
-                $this->places->create($_POST, (int)$currentUser->id);
+                $this->places->create($_POST, (int)$currentUser->id, $_FILES['photo'] ?? null);
                 header('Location: /?r=place/index');
                 exit;
             } catch (InvalidArgumentException $e) {
@@ -87,7 +87,7 @@ class PlaceController
                 $this->places->update($place, $_POST, [
                     'id' => $currentUser->id,
                     'role' => $currentUser->role,
-                ]);
+                ], $_FILES['photo'] ?? null);
                 header('Location: /?r=place/index');
                 exit;
             } catch (InvalidArgumentException $e) {
@@ -139,5 +139,27 @@ class PlaceController
     private function canModify($place, $currentUser): bool
     {
         return $place->createdBy === $currentUser->id || $currentUser->role === 'admin';
+    }
+
+    public function show(): void
+    {
+        $currentUser = Auth::user();
+        $id = (int)($_GET['id'] ?? 0);
+        $place = $this->places->get($id);
+
+        if (!$place) {
+            http_response_code(404);
+            echo 'Точка не найдена';
+            return;
+        }
+
+        $canModify = $currentUser && ($currentUser->role === 'admin' || $place->createdBy === $currentUser->id);
+
+        View::render('place/show', [
+            'template' => 'place/show',
+            'place' => $place,
+            'currentUser' => $currentUser,
+            'canModify' => $canModify,
+        ]);
     }
 }

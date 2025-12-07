@@ -14,6 +14,7 @@ class Place
         public float $lng,
         public ?int $createdBy,
         public ?string $authorEmail,
+        public ?string $photoPath,
         public string $createdAt,
         public ?string $updatedAt
     ) {

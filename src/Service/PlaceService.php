@@ -26,7 +26,7 @@ class PlaceService
         return $this->places->findById($id);
     }
 
-    public function create(array $data, int $userId): int
+    public function create(array $data, int $userId, ?array $file = null): int
     {
         $title = trim($data['title'] ?? '');
         $description = trim($data['description'] ?? '');
@@ -37,10 +37,16 @@ class PlaceService
             throw new \InvalidArgumentException('Некорректные данные для точки.');
         }
 
-        return $this->places->create($title, $description ?: null, $lat, $lng, $userId);
+        $placeId = $this->places->create($title, $description ?: null, $lat, $lng, $userId);
+
+        if ($file && $this->hasUpload($file)) {
+            $this->savePhoto($placeId, $file);
+        }
+
+        return $placeId;
     }
 
-    public function update(Place $place, array $data, array $currentUser): void
+    public function update(Place $place, array $data, array $currentUser, ?array $file = null): void
     {
         $this->ensureCanModify($place, $currentUser);
 
@@ -54,6 +60,10 @@ class PlaceService
         }
 
         $this->places->update($place->id ?? 0, $title, $description ?: null, $lat, $lng);
+
+        if ($file && $this->hasUpload($file)) {
+            $this->savePhoto($place->id ?? 0, $file);
+        }
     }
 
     public function delete(Place $place, array $currentUser): void
@@ -75,5 +85,40 @@ class PlaceService
         if (!$isOwner && !$isAdmin) {
             throw new \RuntimeException('Forbidden');
         }
+    }
+
+    private function hasUpload(array $file): bool
+    {
+        return isset($file['error']) && $file['error'] === UPLOAD_ERR_OK && !empty($file['tmp_name']);
+    }
+
+    private function savePhoto(int $placeId, array $file): void
+    {
+        $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        $maxSize = 2 * 1024 * 1024; // 2 MB
+
+        if (!in_array($file['type'], $allowedTypes, true)) {
+            throw new \InvalidArgumentException('Недопустимый тип файла. Разрешены: jpg, png, gif, webp.');
+        }
+
+        if ($file['size'] > $maxSize) {
+            throw new \InvalidArgumentException('Файл слишком большой. Максимум 2 МБ.');
+        }
+
+        $uploadDir = __DIR__ . '/../../public/uploads/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0775, true);
+        }
+
+        $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $fileName = 'place_' . $placeId . '_' . uniqid('', true) . '.' . $ext;
+        $targetPath = $uploadDir . $fileName;
+
+        if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
+            throw new \RuntimeException('Не удалось сохранить файл.');
+        }
+
+        $publicPath = '/uploads/' . $fileName;
+        $this->places->upsertPhoto($placeId, $publicPath, $file['type']);
     }
 }

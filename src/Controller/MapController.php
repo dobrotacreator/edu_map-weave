@@ -36,6 +36,7 @@ class MapController
             'lat' => $place->lat,
             'lng' => $place->lng,
             'author' => $place->authorEmail,
+            'photo' => $place->photoPath,
             'can_edit' => $currentUser ? ($currentUser->role === 'admin' || $place->createdBy === $currentUser->id) : false,
             'can_delete' => $currentUser ? ($currentUser->role === 'admin' || $place->createdBy === $currentUser->id) : false,
         ], $items);

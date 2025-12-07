@@ -16,3 +16,13 @@ body {
 .leaflet-container {
     cursor: crosshair !important;
 }
+
+.map-popup-img {
+    max-width: 220px;
+    max-height: 160px;
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    object-fit: cover;
+}

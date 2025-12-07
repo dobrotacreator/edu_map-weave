@@ -43,11 +43,14 @@ document.addEventListener('DOMContentLoaded', () => {
         .then((response) => response.json())
         .then((markers) => {
             markers.forEach((marker) => {
-                const { lat, lng, title, description, author, can_edit, can_delete, id } = marker;
+                const { lat, lng, title, description, author, photo, can_edit, can_delete, id } = marker;
                 const popupParts = [];
                 popupParts.push(`<strong>${escapeHtml(title)}</strong>`);
                 if (description) {
                     popupParts.push(`<div>${escapeHtml(description)}</div>`);
+                }
+                if (photo) {
+                    popupParts.push(`<div class="mt-2"><img src="${escapeHtml(photo)}" alt="Фото" class="map-popup-img"></div>`);
                 }
                 popupParts.push(`<div class="text-muted small mt-1">Автор: ${escapeHtml(author || '—')}</div>`);
 
@@ -64,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     popupParts.push(`<div class="mt-2 d-flex flex-column gap-1">${actions.join('')}</div>`);
                 }
+                popupParts.push(`<div class="mt-2"><a class="btn btn-sm btn-outline-secondary" href="/?r=place/show&id=${id}">Подробнее</a></div>`);
 
                 L.marker([lat, lng]).addTo(map).bindPopup(popupParts.join(''));
             });
