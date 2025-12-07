@@ -41,6 +41,8 @@ class PlaceController
     {
         $currentUser = Auth::requireLogin();
         $error = null;
+        $prefillLat = isset($_GET['lat']) ? (float)$_GET['lat'] : '';
+        $prefillLng = isset($_GET['lng']) ? (float)$_GET['lng'] : '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
@@ -56,6 +58,8 @@ class PlaceController
             'template' => 'place/form',
             'error' => $error,
             'place' => null,
+            'prefillLat' => $prefillLat,
+            'prefillLng' => $prefillLng,
         ]);
     }
 

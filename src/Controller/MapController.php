@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Auth;
 use App\Service\PlaceService;
 use App\Core\View;
 use App\Repository\PlaceRepository;
@@ -26,6 +27,7 @@ class MapController
 
     public function markers(): void
     {
+        $currentUser = Auth::user();
         $items = $this->places->getAll();
         $data = array_map(static fn($place) => [
             'id' => $place->id,
@@ -33,6 +35,9 @@ class MapController
             'description' => $place->description,
             'lat' => $place->lat,
             'lng' => $place->lng,
+            'author' => $place->authorEmail,
+            'can_edit' => $currentUser ? ($currentUser->role === 'admin' || $place->createdBy === $currentUser->id) : false,
+            'can_delete' => $currentUser ? ($currentUser->role === 'admin' || $place->createdBy === $currentUser->id) : false,
         ], $items);
 
         header('Content-Type: application/json');

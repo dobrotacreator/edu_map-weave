@@ -2,6 +2,8 @@
 $template = 'place/form';
 $isEdit = !empty($place);
 $actionUrl = $isEdit ? '/?r=place/edit&id=' . (int)$place->id : '/?r=place/create';
+$latValue = $place->lat ?? ($prefillLat ?? '');
+$lngValue = $place->lng ?? ($prefillLng ?? '');
 ?>
 <div class="row justify-content-center">
     <div class="col-md-8">
@@ -25,11 +27,11 @@ $actionUrl = $isEdit ? '/?r=place/edit&id=' . (int)$place->id : '/?r=place/creat
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label for="lat" class="form-label">Широта</label>
-                    <input type="number" step="0.000001" class="form-control" id="lat" name="lat" required value="<?= htmlspecialchars($place->lat ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="number" step="0.000001" class="form-control" id="lat" name="lat" required value="<?= htmlspecialchars($latValue, ENT_QUOTES, 'UTF-8') ?>">
                 </div>
                 <div class="col-md-6 mb-3">
                     <label for="lng" class="form-label">Долгота</label>
-                    <input type="number" step="0.000001" class="form-control" id="lng" name="lng" required value="<?= htmlspecialchars($place->lng ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="number" step="0.000001" class="form-control" id="lng" name="lng" required value="<?= htmlspecialchars($lngValue, ENT_QUOTES, 'UTF-8') ?>">
                 </div>
             </div>
             <button type="submit" class="btn btn-success">Сохранить</button>

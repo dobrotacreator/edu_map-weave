@@ -15,12 +15,15 @@ $template = 'map/index';
 
 <div class="card">
     <div class="card-body">
-        <h5 class="card-title">Что дальше?</h5>
-        <p class="card-text">Добавьте точки в БД (таблица <code>places</code>), чтобы увидеть их на карте.</p>
+        <h5 class="card-title">Добавление точки</h5>
+        <p class="card-text">Кликните по карте — координаты подставятся ниже, можно перейти к созданию точки.</p>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div id="selected-coords" class="fw-semibold text-primary">Координаты не выбраны</div>
+            <a id="go-to-create-btn" class="btn btn-success disabled" href="#">Создать точку</a>
+        </div>
     </div>
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="/assets/js/map.js"></script>
-
+<script src="/assets/js/map.js?v=2"></script>
