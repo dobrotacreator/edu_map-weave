@@ -22,12 +22,18 @@ class PlaceController
     public function index(): void
     {
         $currentUser = Auth::user();
-        $items = $this->places->getAll();
+        $onlyMine = false;
+        if ($currentUser && isset($_GET['mine']) && $_GET['mine'] === '1') {
+            $onlyMine = true;
+        }
+
+        $items = $this->places->getAll($onlyMine ? (int)$currentUser->id : null);
 
         View::render('place/list', [
             'template' => 'place/list',
             'places' => $items,
             'currentUser' => $currentUser,
+            'onlyMine' => $onlyMine,
         ]);
     }
 

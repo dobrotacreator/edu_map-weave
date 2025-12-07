@@ -3,11 +3,15 @@ $template = 'place/list';
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3">Точки</h1>
-    <?php if (!empty($currentUser)): ?>
-        <a class="btn btn-primary" href="/?r=place/create">Добавить точку</a>
-    <?php else: ?>
-        <a class="btn btn-outline-secondary" href="/?r=auth/login">Войдите, чтобы добавить</a>
-    <?php endif; ?>
+    <div class="d-flex gap-2">
+        <?php if (!empty($currentUser)): ?>
+            <a class="btn btn-primary" href="/?r=place/create">Добавить точку</a>
+            <a class="btn btn-<?= !empty($onlyMine) ? 'success' : 'outline-success' ?>" href="/?r=place/index&mine=1">Мои</a>
+            <a class="btn btn-<?= empty($onlyMine) ? 'secondary' : 'outline-secondary' ?>" href="/?r=place/index">Все</a>
+        <?php else: ?>
+            <a class="btn btn-outline-secondary" href="/?r=auth/login">Войдите, чтобы добавить</a>
+        <?php endif; ?>
+    </div>
 </div>
 
 <?php if (empty($places)): ?>
@@ -21,6 +25,7 @@ $template = 'place/list';
                 <th>Название</th>
                 <th>Описание</th>
                 <th>Координаты</th>
+                <th>Автор</th>
                 <th>Создано</th>
                 <th>Действия</th>
             </tr>
@@ -32,6 +37,7 @@ $template = 'place/list';
                     <td><?= htmlspecialchars($place->title, ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($place->description ?? '', ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($place->lat . ', ' . $place->lng, ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars($place->authorEmail ?? '—', ENT_QUOTES, 'UTF-8') ?></td>
                     <td><?= htmlspecialchars($place->createdAt, ENT_QUOTES, 'UTF-8') ?></td>
                     <td>
                         <?php

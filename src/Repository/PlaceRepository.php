@@ -20,10 +20,27 @@ class PlaceRepository
     /**
      * @return Place[]
      */
-    public function findAll(): array
+    public function findAll(?int $onlyUserId = null): array
     {
-        $stmt = $this->db->query('SELECT * FROM places ORDER BY id DESC');
-        $rows = $stmt->fetchAll();
+        if ($onlyUserId !== null) {
+            $stmt = $this->db->prepare(
+                'SELECT p.*, u.email AS author_email 
+                 FROM places p 
+                 LEFT JOIN users u ON u.id = p.created_by 
+                 WHERE p.created_by = :uid 
+                 ORDER BY p.id DESC'
+            );
+            $stmt->execute(['uid' => $onlyUserId]);
+            $rows = $stmt->fetchAll();
+        } else {
+            $stmt = $this->db->query(
+                'SELECT p.*, u.email AS author_email 
+                 FROM places p 
+                 LEFT JOIN users u ON u.id = p.created_by 
+                 ORDER BY p.id DESC'
+            );
+            $rows = $stmt->fetchAll();
+        }
 
         return array_map(fn(array $row) => $this->hydrate($row), $rows);
     }
@@ -46,7 +63,13 @@ class PlaceRepository
 
     public function findById(int $id): ?Place
     {
-        $stmt = $this->db->prepare('SELECT * FROM places WHERE id = :id LIMIT 1');
+        $stmt = $this->db->prepare(
+            'SELECT p.*, u.email AS author_email 
+             FROM places p 
+             LEFT JOIN users u ON u.id = p.created_by 
+             WHERE p.id = :id 
+             LIMIT 1'
+        );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
 
@@ -86,6 +109,7 @@ class PlaceRepository
             (float)$row['lat'],
             (float)$row['lng'],
             isset($row['created_by']) ? (int)$row['created_by'] : null,
+            $row['author_email'] ?? null,
             $row['created_at'],
             $row['updated_at']
         );

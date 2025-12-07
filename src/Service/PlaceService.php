@@ -16,9 +16,9 @@ class PlaceService
     /**
      * @return Place[]
      */
-    public function getAll(): array
+    public function getAll(?int $onlyUserId = null): array
     {
-        return $this->places->findAll();
+        return $this->places->findAll($onlyUserId);
     }
 
     public function get(int $id): ?Place
