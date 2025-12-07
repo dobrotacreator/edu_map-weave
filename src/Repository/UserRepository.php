@@ -49,4 +49,32 @@ class UserRepository
 
         return (int)$this->db->lastInsertId();
     }
+
+    public function findById(int $id): ?User
+    {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+
+        if (!$row) {
+            return null;
+        }
+
+        return new User(
+            (int)$row['id'],
+            $row['email'],
+            $row['password_hash'],
+            $row['role'],
+            $row['created_at']
+        );
+    }
+
+    public function updatePassword(int $id, string $passwordHash): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET password_hash = :password_hash WHERE id = :id');
+        $stmt->execute([
+            'password_hash' => $passwordHash,
+            'id' => $id,
+        ]);
+    }
 }

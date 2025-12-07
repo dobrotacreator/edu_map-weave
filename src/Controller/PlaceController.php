@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Auth;
 use App\Core\View;
 use App\Repository\PlaceRepository;
 use App\Service\PlaceService;
@@ -20,21 +21,24 @@ class PlaceController
 
     public function index(): void
     {
+        $currentUser = Auth::user();
         $items = $this->places->getAll();
 
         View::render('place/list', [
             'template' => 'place/list',
             'places' => $items,
+            'currentUser' => $currentUser,
         ]);
     }
 
     public function create(): void
     {
+        $currentUser = Auth::requireLogin();
         $error = null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
-                $this->places->create($_POST, null);
+                $this->places->create($_POST, (int)$currentUser->id);
                 header('Location: /?r=place/index');
                 exit;
             } catch (InvalidArgumentException $e) {
@@ -45,7 +49,85 @@ class PlaceController
         View::render('place/form', [
             'template' => 'place/form',
             'error' => $error,
+            'place' => null,
         ]);
     }
-}
 
+    public function edit(): void
+    {
+        $currentUser = Auth::requireLogin();
+        $id = (int)($_GET['id'] ?? 0);
+        $place = $this->places->get($id);
+
+        if (!$place) {
+            http_response_code(404);
+            echo 'Точка не найдена';
+            return;
+        }
+
+        if (!$this->canModify($place, $currentUser)) {
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+
+        $error = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            try {
+                $this->places->update($place, $_POST, [
+                    'id' => $currentUser->id,
+                    'role' => $currentUser->role,
+                ]);
+                header('Location: /?r=place/index');
+                exit;
+            } catch (InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            } catch (\RuntimeException $e) {
+                http_response_code(403);
+                echo 'Forbidden';
+                return;
+            }
+        }
+
+        View::render('place/form', [
+            'template' => 'place/form',
+            'error' => $error,
+            'place' => $place,
+        ]);
+    }
+
+    public function delete(): void
+    {
+        $currentUser = Auth::requireLogin();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo 'Method not allowed';
+            return;
+        }
+        $id = (int)($_POST['id'] ?? 0);
+        $place = $this->places->get($id);
+
+        if (!$place) {
+            http_response_code(404);
+            echo 'Точка не найдена';
+            return;
+        }
+
+        try {
+            $this->places->delete($place, [
+                'id' => $currentUser->id,
+                'role' => $currentUser->role,
+            ]);
+            header('Location: /?r=place/index');
+            exit;
+        } catch (\RuntimeException $e) {
+            http_response_code(403);
+            echo 'Forbidden';
+        }
+    }
+
+    private function canModify($place, $currentUser): bool
+    {
+        return $place->createdBy === $currentUser->id || $currentUser->role === 'admin';
+    }
+}

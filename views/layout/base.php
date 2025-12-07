@@ -11,6 +11,11 @@
     <link rel="stylesheet" href="/assets/css/main.css">
 </head>
 <body>
+<?php
+use App\Core\Auth;
+$currentUser = Auth::user();
+?>
+
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
     <div class="container-fluid">
         <a class="navbar-brand" href="/?r=map/index">Map App</a>
@@ -22,10 +27,21 @@
                 <li class="nav-item"><a class="nav-link" href="/?r=map/index">Карта</a></li>
                 <li class="nav-item"><a class="nav-link" href="/?r=place/index">Точки</a></li>
             </ul>
-            <div class="d-flex gap-2">
-                <a class="btn btn-outline-light btn-sm" href="/?r=auth/login">Вход</a>
-                <a class="btn btn-light btn-sm" href="/?r=auth/register">Регистрация</a>
-            </div>
+            <?php if ($currentUser): ?>
+                <div class="d-flex align-items-center gap-2 text-light">
+                    <div class="text-end me-2 small">
+                        <div><?= htmlspecialchars($currentUser->email, ENT_QUOTES, 'UTF-8') ?></div>
+                        <div class="text-muted">роль: <?= htmlspecialchars($currentUser->role, ENT_QUOTES, 'UTF-8') ?></div>
+                    </div>
+                    <a class="btn btn-outline-light btn-sm" href="/?r=auth/profile">Профиль</a>
+                    <a class="btn btn-light btn-sm" href="/?r=auth/logout">Выход</a>
+                </div>
+            <?php else: ?>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-light btn-sm" href="/?r=auth/login">Вход</a>
+                    <a class="btn btn-light btn-sm" href="/?r=auth/register">Регистрация</a>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </nav>

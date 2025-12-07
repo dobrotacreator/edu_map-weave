@@ -44,6 +44,39 @@ class PlaceRepository
         return (int)$this->db->lastInsertId();
     }
 
+    public function findById(int $id): ?Place
+    {
+        $stmt = $this->db->prepare('SELECT * FROM places WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+
+        if (!$row) {
+            return null;
+        }
+
+        return $this->hydrate($row);
+    }
+
+    public function update(int $id, string $title, ?string $description, float $lat, float $lng): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE places SET title = :title, description = :description, lat = :lat, lng = :lng WHERE id = :id'
+        );
+        $stmt->execute([
+            'title' => $title,
+            'description' => $description,
+            'lat' => $lat,
+            'lng' => $lng,
+            'id' => $id,
+        ]);
+    }
+
+    public function delete(int $id): void
+    {
+        $stmt = $this->db->prepare('DELETE FROM places WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+    }
+
     private function hydrate(array $row): Place
     {
         return new Place(
@@ -58,4 +91,3 @@ class PlaceRepository
         );
     }
 }
-
