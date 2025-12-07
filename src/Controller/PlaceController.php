@@ -27,13 +27,35 @@ class PlaceController
             $onlyMine = true;
         }
 
-        $items = $this->places->getAll($onlyMine ? (int)$currentUser->id : null);
+        $filters = [
+            'q' => trim($_GET['q'] ?? ''),
+            'date_from' => $_GET['date_from'] ?? '',
+            'date_to' => $_GET['date_to'] ?? '',
+        ];
+
+        $perPage = 10;
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $offset = ($page - 1) * $perPage;
+
+        $items = $this->places->getAll(
+            $onlyMine ? (int)$currentUser->id : null,
+            $filters,
+            $perPage,
+            $offset
+        );
+        $total = $this->places->countAll($onlyMine ? (int)$currentUser->id : null, $filters);
+        $totalPages = max(1, (int)ceil($total / $perPage));
 
         View::render('place/list', [
             'template' => 'place/list',
             'places' => $items,
             'currentUser' => $currentUser,
             'onlyMine' => $onlyMine,
+            'filters' => $filters,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'perPage' => $perPage,
+            'total' => $total,
         ]);
     }
 

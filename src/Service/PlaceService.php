@@ -16,9 +16,14 @@ class PlaceService
     /**
      * @return Place[]
      */
-    public function getAll(?int $onlyUserId = null): array
+    public function getAll(?int $onlyUserId = null, array $filters = [], ?int $limit = null, int $offset = 0): array
     {
-        return $this->places->findAll($onlyUserId);
+        return $this->places->findAll($onlyUserId, $filters, $limit, $offset);
+    }
+
+    public function countAll(?int $onlyUserId = null, array $filters = []): int
+    {
+        return $this->places->countAll($onlyUserId, $filters);
     }
 
     public function get(int $id): ?Place

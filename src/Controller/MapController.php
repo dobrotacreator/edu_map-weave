@@ -28,7 +28,13 @@ class MapController
     public function markers(): void
     {
         $currentUser = Auth::user();
-        $items = $this->places->getAll();
+        $filters = [
+            'q' => trim($_GET['q'] ?? ''),
+            'date_from' => $_GET['date_from'] ?? '',
+            'date_to' => $_GET['date_to'] ?? '',
+        ];
+
+        $items = $this->places->getAll(null, $filters);
         $data = array_map(static fn($place) => [
             'id' => $place->id,
             'title' => $place->title,

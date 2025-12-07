@@ -20,29 +20,53 @@ class PlaceRepository
     /**
      * @return Place[]
      */
-    public function findAll(?int $onlyUserId = null): array
+    public function findAll(?int $onlyUserId = null, array $filters = [], ?int $limit = null, int $offset = 0): array
     {
+        $sql = 'SELECT p.*, u.email AS author_email, pm.file_path AS photo_path
+                FROM places p
+                LEFT JOIN users u ON u.id = p.created_by
+                LEFT JOIN place_media pm ON pm.place_id = p.id
+                WHERE 1=1';
+        $params = [];
+
         if ($onlyUserId !== null) {
-            $stmt = $this->db->prepare(
-                'SELECT p.*, u.email AS author_email, pm.file_path AS photo_path 
-                 FROM places p 
-                 LEFT JOIN users u ON u.id = p.created_by 
-                 LEFT JOIN place_media pm ON pm.place_id = p.id
-                 WHERE p.created_by = :uid 
-                 ORDER BY p.id DESC'
-            );
-            $stmt->execute(['uid' => $onlyUserId]);
-            $rows = $stmt->fetchAll();
-        } else {
-            $stmt = $this->db->query(
-                'SELECT p.*, u.email AS author_email, pm.file_path AS photo_path
-                 FROM places p 
-                 LEFT JOIN users u ON u.id = p.created_by 
-                 LEFT JOIN place_media pm ON pm.place_id = p.id
-                 ORDER BY p.id DESC'
-            );
-            $rows = $stmt->fetchAll();
+            $sql .= ' AND p.created_by = :uid';
+            $params['uid'] = $onlyUserId;
         }
+
+        if (!empty($filters['q'])) {
+            $sql .= ' AND (p.title LIKE :q OR p.description LIKE :q)';
+            $params['q'] = '%' . $filters['q'] . '%';
+        }
+
+        if (!empty($filters['date_from'])) {
+            $sql .= ' AND p.created_at >= :date_from';
+            $params['date_from'] = $filters['date_from'];
+        }
+
+        if (!empty($filters['date_to'])) {
+            $sql .= ' AND p.created_at <= :date_to';
+            $params['date_to'] = $filters['date_to'] . ' 23:59:59';
+        }
+
+        $sql .= ' ORDER BY p.id DESC';
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+        }
+
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        }
+
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
 
         return array_map(fn(array $row) => $this->hydrate($row), $rows);
     }
@@ -131,5 +155,39 @@ class PlaceRepository
             $row['created_at'],
             $row['updated_at']
         );
+    }
+
+    public function countAll(?int $onlyUserId = null, array $filters = []): int
+    {
+        $sql = 'SELECT COUNT(*) as cnt FROM places p WHERE 1=1';
+        $params = [];
+
+        if ($onlyUserId !== null) {
+            $sql .= ' AND p.created_by = :uid';
+            $params['uid'] = $onlyUserId;
+        }
+
+        if (!empty($filters['q'])) {
+            $sql .= ' AND (p.title LIKE :q OR p.description LIKE :q)';
+            $params['q'] = '%' . $filters['q'] . '%';
+        }
+
+        if (!empty($filters['date_from'])) {
+            $sql .= ' AND p.created_at >= :date_from';
+            $params['date_from'] = $filters['date_from'];
+        }
+
+        if (!empty($filters['date_to'])) {
+            $sql .= ' AND p.created_at <= :date_to';
+            $params['date_to'] = $filters['date_to'] . ' 23:59:59';
+        }
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        $stmt->execute();
+
+        return (int)$stmt->fetchColumn();
     }
 }
