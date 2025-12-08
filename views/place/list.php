@@ -34,6 +34,13 @@ $template = 'place/list';
         </div>
         <div class="col-md-2 d-grid">
             <button type="submit" class="btn btn-outline-primary">Применить</button>
+            <?php
+            $resetQuery = ['r' => 'place/index'];
+            if (!empty($onlyMine)) {
+                $resetQuery['mine'] = '1';
+            }
+            ?>
+            <a class="btn btn-outline-secondary mt-2" href="/?<?= http_build_query($resetQuery) ?>">Сбросить</a>
         </div>
     </div>
 </form>

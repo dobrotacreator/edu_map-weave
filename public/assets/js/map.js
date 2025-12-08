@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const filtersForm = document.getElementById('map-filter-form');
     const filterReset = document.getElementById('map-filter-reset');
+    const filterMine = document.getElementById('map-filter-mine');
 
     function fetchMarkers(params = {}) {
         let query = new URLSearchParams({ r: 'map/markers' });
@@ -102,6 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 q: formData.get('q'),
                 date_from: formData.get('date_from'),
                 date_to: formData.get('date_to'),
+                mine: formData.get('mine'),
             });
         });
 

@@ -24,6 +24,15 @@ $template = 'map/index';
                         <label class="form-label">Поиск (название/описание)</label>
                         <input type="text" class="form-control" name="q" id="map-filter-q">
                     </div>
+                    <?php if (!empty($currentUser)): ?>
+                        <div class="mb-3">
+                            <label class="form-label">Диапазон</label>
+                            <select class="form-select" name="mine" id="map-filter-mine">
+                                <option value="0" selected>Все точки</option>
+                                <option value="1">Только мои</option>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                     <div class="mb-3">
                         <label class="form-label">Дата от</label>
                         <input type="date" class="form-control" name="date_from" id="map-filter-date-from">

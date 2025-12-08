@@ -22,6 +22,7 @@ class MapController
     {
         View::render('map/index', [
             'template' => 'map/index',
+            'currentUser' => Auth::user(),
         ]);
     }
 
@@ -34,7 +35,12 @@ class MapController
             'date_to' => $_GET['date_to'] ?? '',
         ];
 
-        $items = $this->places->getAll(null, $filters);
+        $onlyMine = false;
+        if ($currentUser && isset($_GET['mine']) && $_GET['mine'] === '1') {
+            $onlyMine = true;
+        }
+
+        $items = $this->places->getAll($onlyMine ? (int)$currentUser->id : null, $filters);
         $data = array_map(static fn($place) => [
             'id' => $place->id,
             'title' => $place->title,
