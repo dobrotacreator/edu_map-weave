@@ -11,5 +11,12 @@ return [
         'password' => getenv('DB_PASSWORD') ?: 'map_pass',
         'charset' => 'utf8mb4',
     ],
+    'mail' => [
+        'from_email' => getenv('MAIL_FROM_EMAIL') ?: 'email@gmail.com',
+        'from_name' => getenv('MAIL_FROM_NAME') ?: 'MapWeave',
+        'smtp_server' => getenv('SMTP_SERVER') ?: 'smtp.gmail.com',
+        'smtp_port' => (int)(getenv('SMTP_PORT') ?: 587),
+        'smtp_user' => getenv('SMTP_USER') ?: 'email@gmail.com',
+        'smtp_password' => getenv('SMTP_PASSWORD') ?: 'abcd abcd abcd abcd',
+    ],
 ];
-

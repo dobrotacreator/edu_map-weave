@@ -30,15 +30,18 @@ class UserRepository
         return $this->hydrate($row);
     }
 
-    public function create(string $email, string $passwordHash, string $role = 'user'): int
+    public function create(string $email, string $passwordHash, string $role = 'user', ?string $verificationToken = null): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO users (email, password_hash, role) VALUES (:email, :password_hash, :role)'
+            'INSERT INTO users (email, password_hash, role, email_verified, verification_token, verification_sent_at) 
+             VALUES (:email, :password_hash, :role, :email_verified, :verification_token, NOW())'
         );
         $stmt->execute([
             'email' => $email,
             'password_hash' => $passwordHash,
             'role' => $role,
+            'email_verified' => 0,
+            'verification_token' => $verificationToken,
         ]);
 
         return (int)$this->db->lastInsertId();
@@ -151,7 +154,28 @@ class UserRepository
             $row['email'],
             $row['password_hash'],
             $row['role'],
+            (bool)($row['email_verified'] ?? false),
+            $row['verification_token'] ?? null,
             $row['created_at']
         );
+    }
+
+    public function findByToken(string $token): ?User
+    {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE verification_token = :token LIMIT 1');
+        $stmt->execute(['token' => $token]);
+        $row = $stmt->fetch();
+
+        if (!$row) {
+            return null;
+        }
+
+        return $this->hydrate($row);
+    }
+
+    public function markVerified(int $id): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET email_verified = 1, verification_token = NULL WHERE id = :id');
+        $stmt->execute(['id' => $id]);
     }
 }

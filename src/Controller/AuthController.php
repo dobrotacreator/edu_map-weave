@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\View;
 use App\Repository\UserRepository;
 use App\Service\AuthService;
+use App\Core\Config;
 
 class AuthController
 {
@@ -15,12 +16,13 @@ class AuthController
 
     public function __construct()
     {
-        $this->auth = new AuthService(new UserRepository());
+        $this->auth = new AuthService(new UserRepository(), Config::get('mail', []));
     }
 
     public function login(): void
     {
         $error = null;
+        $success = $_GET['success'] ?? null;
 
         if (Auth::user()) {
             header('Location: /?r=map/index');
@@ -37,19 +39,21 @@ class AuthController
                 header('Location: /?r=map/index');
                 exit;
             } else {
-                $error = 'Неверные учетные данные.';
+                $error = $this->auth->getLastError() ?? 'Неверные учетные данные.';
             }
         }
 
         View::render('auth/login', [
             'template' => 'auth/login',
             'error' => $error,
+            'success' => $success,
         ]);
     }
 
     public function register(): void
     {
         $error = null;
+        $success = null;
 
         if (Auth::user()) {
             header('Location: /?r=map/index');
@@ -66,9 +70,7 @@ class AuthController
             } else {
                 try {
                     $this->auth->register($email, $password);
-                    $this->auth->login($email, $password);
-                    header('Location: /?r=map/index');
-                    exit;
+                    $success = 'Регистрация успешно завершена. Проверьте почту и подтвердите email для входа.';
                 } catch (\InvalidArgumentException $e) {
                     $error = $e->getMessage();
                 }
@@ -78,6 +80,7 @@ class AuthController
         View::render('auth/register', [
             'template' => 'auth/register',
             'error' => $error,
+            'success' => $success,
         ]);
     }
 
@@ -109,6 +112,30 @@ class AuthController
         View::render('auth/profile', [
             'template' => 'auth/profile',
             'user' => $user,
+            'error' => $error,
+            'success' => $success,
+        ]);
+    }
+
+    public function verify(): void
+    {
+        $token = $_GET['token'] ?? '';
+        $error = null;
+        $success = null;
+
+        if ($token === '') {
+            $error = 'Некорректная ссылка подтверждения.';
+        } else {
+            try {
+                $this->auth->verifyEmail($token);
+                $success = 'Email подтверждён. Теперь можно войти.';
+            } catch (\InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
+        }
+
+        View::render('auth/login', [
+            'template' => 'auth/login',
             'error' => $error,
             'success' => $success,
         ]);

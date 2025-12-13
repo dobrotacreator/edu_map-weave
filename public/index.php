@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Router;
 use App\Core\Database;
 use App\Core\Session;
+use App\Core\Config;
 
 spl_autoload_register(static function (string $class): void {
     $prefix = 'App\\';
@@ -24,6 +25,7 @@ spl_autoload_register(static function (string $class): void {
 });
 
 $config = require __DIR__ . '/../config/config.php';
+Config::init($config);
 
 $dbConfig = $config['db'] ?? [];
 Database::init($dbConfig);

@@ -5,24 +5,40 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Core\AuthServiceConstants;
+use App\Core\Mailer;
 use App\Core\Session;
 use App\Model\User;
 use App\Repository\UserRepository;
 
 class AuthService
 {
-    public function __construct(private UserRepository $users)
+    private ?Mailer $mailer = null;
+    private ?string $lastError = null;
+
+    public function __construct(private UserRepository $users, array $mailConfig = [])
     {
+        if (!empty($mailConfig)) {
+            $this->mailer = new Mailer($mailConfig);
+        }
     }
 
     public function login(string $email, string $password): bool
     {
+        $this->lastError = null;
+
         $user = $this->users->findByEmail($email);
         if (!$user) {
+            $this->lastError = 'Неверные учетные данные.';
             return false;
         }
 
         if (!password_verify($password, $user->passwordHash)) {
+            $this->lastError = 'Неверные учетные данные.';
+            return false;
+        }
+
+        if (!$user->emailVerified) {
+            $this->lastError = 'Email не подтверждён. Проверьте почту.';
             return false;
         }
 
@@ -57,16 +73,21 @@ class AuthService
     public function register(string $email, string $password): bool
     {
         $email = trim($email);
-        if ($email === '' || $password === '') {
-            throw new \InvalidArgumentException('Укажите e-mail и пароль.');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \InvalidArgumentException('Некорректный email.');
         }
+
+        $this->validatePassword($password);
 
         if ($this->users->findByEmail($email)) {
             throw new \InvalidArgumentException('Пользователь с таким e-mail уже существует.');
         }
 
         $hash = password_hash($password, PASSWORD_BCRYPT);
-        $this->users->create($email, $hash);
+        $token = bin2hex(random_bytes(16));
+        $this->users->create($email, $hash, 'user', $token);
+
+        $this->sendVerification($email, $token);
         return true;
     }
 
@@ -94,5 +115,52 @@ class AuthService
         Session::set(AuthServiceConstants::SESSION_USER_ID, $user->id);
         Session::set(AuthServiceConstants::SESSION_USER_EMAIL, $user->email);
         Session::set(AuthServiceConstants::SESSION_USER_ROLE, $user->role);
+    }
+
+    private function validatePassword(string $password): void
+    {
+        if (strlen($password) < 8) {
+            throw new \InvalidArgumentException('Пароль должен быть не короче 8 символов.');
+        }
+        if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/\\d/', $password)) {
+            throw new \InvalidArgumentException('Пароль должен содержать буквы и цифры.');
+        }
+    }
+
+    private function sendVerification(string $email, string $token): void
+    {
+        if ($this->mailer === null) {
+            return;
+        }
+
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+        $link = $scheme . $host . '/?r=auth/verify&token=' . urlencode($token);
+        $subject = 'Подтверждение email';
+        $body = "Здравствуйте!\n\nДля завершения регистрации подтвердите email по ссылке:\n{$link}\n\nЕсли вы не регистрировались, просто игнорируйте это письмо.";
+
+        try {
+            if (!$this->mailer->send($email, $subject, $body)) {
+                $err = $this->mailer->getLastError() ?? 'Не удалось отправить письмо подтверждения.';
+                throw new \InvalidArgumentException($err);
+            }
+        } catch (\Throwable $e) {
+            throw new \InvalidArgumentException($e->getMessage());
+        }
+    }
+
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
+    }
+
+    public function verifyEmail(string $token): void
+    {
+        $user = $this->users->findByToken($token);
+        if (!$user) {
+            throw new \InvalidArgumentException('Неверная или устаревшая ссылка подтверждения.');
+        }
+
+        $this->users->markVerified($user->id ?? 0);
     }
 }

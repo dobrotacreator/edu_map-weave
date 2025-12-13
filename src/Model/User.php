@@ -11,8 +11,9 @@ class User
         public string $email,
         public string $passwordHash,
         public string $role,
+        public bool $emailVerified,
+        public ?string $verificationToken,
         public string $createdAt
     ) {
     }
 }
-
