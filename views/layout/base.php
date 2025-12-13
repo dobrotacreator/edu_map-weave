@@ -23,12 +23,13 @@ $routePrefix = explode('/', $currentRoute)[0] ?? '';
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
     <div class="container-fluid">
-        <a class="navbar-brand" href="/?r=map/index">Map App</a>
+        <a class="navbar-brand" href="/?r=about/index">MapWeave</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item"><a class="nav-link <?= $routePrefix === 'about' ? 'active' : '' ?>" href="/?r=about/index">О проекте</a></li>
                 <li class="nav-item"><a class="nav-link <?= $routePrefix === 'map' ? 'active' : '' ?>" href="/?r=map/index">Карта</a></li>
                 <li class="nav-item"><a class="nav-link <?= $routePrefix === 'place' ? 'active' : '' ?>" href="/?r=place/index">Точки</a></li>
             </ul>
