@@ -32,6 +32,9 @@ $routePrefix = explode('/', $currentRoute)[0] ?? '';
                 <li class="nav-item"><a class="nav-link <?= $routePrefix === 'about' ? 'active' : '' ?>" href="/?r=about/index">О проекте</a></li>
                 <li class="nav-item"><a class="nav-link <?= $routePrefix === 'map' ? 'active' : '' ?>" href="/?r=map/index">Карта</a></li>
                 <li class="nav-item"><a class="nav-link <?= $routePrefix === 'place' ? 'active' : '' ?>" href="/?r=place/index">Точки</a></li>
+                <?php if ($currentUser && $currentUser->role === 'admin'): ?>
+                    <li class="nav-item"><a class="nav-link <?= $routePrefix === 'adminUser' ? 'active' : '' ?>" href="/?r=adminUser/index">Пользователи</a></li>
+                <?php endif; ?>
             </ul>
             <?php if ($currentUser): ?>
                 <div class="d-flex align-items-center gap-2 text-light">

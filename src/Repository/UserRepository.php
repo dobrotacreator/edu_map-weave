@@ -27,13 +27,7 @@ class UserRepository
             return null;
         }
 
-        return new User(
-            (int)$row['id'],
-            $row['email'],
-            $row['password_hash'],
-            $row['role'],
-            $row['created_at']
-        );
+        return $this->hydrate($row);
     }
 
     public function create(string $email, string $passwordHash, string $role = 'user'): int
@@ -60,13 +54,7 @@ class UserRepository
             return null;
         }
 
-        return new User(
-            (int)$row['id'],
-            $row['email'],
-            $row['password_hash'],
-            $row['role'],
-            $row['created_at']
-        );
+        return $this->hydrate($row);
     }
 
     public function updatePassword(int $id, string $passwordHash): void
@@ -76,5 +64,94 @@ class UserRepository
             'password_hash' => $passwordHash,
             'id' => $id,
         ]);
+    }
+
+    /**
+     * @return User[]
+     */
+    public function findAll(array $filters = [], ?int $limit = null, int $offset = 0): array
+    {
+        $sql = 'SELECT * FROM users WHERE 1=1';
+        $params = [];
+
+        if (!empty($filters['q'])) {
+            $sql .= ' AND email LIKE :q';
+            $params['q'] = '%' . $filters['q'] . '%';
+        }
+
+        if (!empty($filters['date_from'])) {
+            $sql .= ' AND created_at >= :date_from';
+            $params['date_from'] = $filters['date_from'];
+        }
+
+        if (!empty($filters['date_to'])) {
+            $sql .= ' AND created_at <= :date_to';
+            $params['date_to'] = $filters['date_to'] . ' 23:59:59';
+        }
+
+        $sql .= ' ORDER BY id DESC';
+
+        if ($limit !== null) {
+            $sql .= ' LIMIT :limit OFFSET :offset';
+        }
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue(':' . $k, $v);
+        }
+        if ($limit !== null) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        }
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
+
+        return array_map(fn(array $row) => $this->hydrate($row), $rows);
+    }
+
+    public function countAll(array $filters = []): int
+    {
+        $sql = 'SELECT COUNT(*) FROM users WHERE 1=1';
+        $params = [];
+
+        if (!empty($filters['q'])) {
+            $sql .= ' AND email LIKE :q';
+            $params['q'] = '%' . $filters['q'] . '%';
+        }
+
+        if (!empty($filters['date_from'])) {
+            $sql .= ' AND created_at >= :date_from';
+            $params['date_from'] = $filters['date_from'];
+        }
+
+        if (!empty($filters['date_to'])) {
+            $sql .= ' AND created_at <= :date_to';
+            $params['date_to'] = $filters['date_to'] . ' 23:59:59';
+        }
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue(':' . $k, $v);
+        }
+        $stmt->execute();
+
+        return (int)$stmt->fetchColumn();
+    }
+
+    public function deleteById(int $id): void
+    {
+        $stmt = $this->db->prepare('DELETE FROM users WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+    }
+
+    private function hydrate(array $row): User
+    {
+        return new User(
+            (int)$row['id'],
+            $row['email'],
+            $row['password_hash'],
+            $row['role'],
+            $row['created_at']
+        );
     }
 }
